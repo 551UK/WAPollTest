@@ -1,0 +1,37 @@
+name: Verify rootful 0.0.3 and retire 0.0.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retire-rootful002.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: 551UK/WAPollTest
+    steps:
+      - name: Verify source and downloads
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.0.3-rootful --jq .object.sha)" = 1e4c0596794f9789dc9f9036d92c81142e6cb7b6
+          gh release download v0.0.3-rootful
+          file=WAPollTest_0.0.3_rootful.deb
+          echo "ffdc1bbb74af4adf6d6cee318d870d7e68d12647f8ed4a13baded2ea825c354d  $file" | sha256sum --check
+          unzip -p WAPollTest_0.0.3_rootful.zip | cmp - "$file"
+          gh api repos/$GH_REPO/tarball/v0.0.3-rootful > source.tar.gz
+          mkdir source
+          tar xzf source.tar.gz -C source --strip-components=1
+          cmp "$file" "source/$file"
+          cd source
+          for item in TextCompat.m build.sh test.py bindings.py control sign.py stubs/libobjc.tbd; do test -s "$item"; done
+          dpkg-deb -x "$file" extracted
+          cp extracted/Library/MobileSubstrate/DynamicLibraries/WATextCompat.dylib .
+          python3 test.py
+      - name: Retire v0.0.2-rootful
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/releases/tags/v0.0.2-rootful --jq .id)" = 491503337
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.0.2-rootful --jq .object.sha)" = 9693bdc6e0da4f5352d2cd21d8f41b6281955b3f
+          gh release delete v0.0.2-rootful --cleanup-tag --yes
