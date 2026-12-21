@@ -33,11 +33,11 @@ for i in range(u(16)):
 assert verified
 assert b'/var/jb' not in b
 for name,pre,arch in [('rootful','','iphoneos-arm')]:
- deb='WAPollTest_0.0.2_taurine_'+name+'.deb'
- for field,value in [('Architecture',arch),('Author','551.UK'),('Name','WAPollTest (Taurine)'),('Version','0.0.2')]:
+ deb='WAPollTest_0.0.3_'+name+'.deb'
+ for field,value in [('Architecture',arch),('Author','551.UK'),('Name','WAPollTest (Rootful)'),('Version','0.0.3')]:
   assert subprocess.check_output(['dpkg-deb','-f',deb,field],text=True).strip()==value
  with tempfile.TemporaryDirectory() as d:
-  subprocess.run(['dpkg-deb','-x','WAPollTest_0.0.2_taurine_'+name+'.deb',d],check=True)
+  subprocess.run(['dpkg-deb','-x','WAPollTest_0.0.3_'+name+'.deb',d],check=True)
   assert (Path(d)/pre/'Library/MobileSubstrate/DynamicLibraries/WATextCompat.dylib').read_bytes()==b
   assert 'net.whatsapp.WhatsApp' in (Path(d)/pre/'Library/MobileSubstrate/DynamicLibraries/WATextCompat.plist').read_text()
   assert len([f for f in Path(d).rglob('*') if f.is_file()])==2
@@ -68,7 +68,11 @@ for i in range(u(16)):
    q=p+72+j*80
    assert u(p+24)<=u(q+32) and u(q+32)+u(q+40)<=u(p+24)+u(p+32)
  p+=u(p+4)
-assert versions==[(2,0xe0300)]
-print('iOS 14.3 target, libhooker lookup, segment bounds and absence of diagnostics verified')
+assert versions==[(2,0xc0000)]
+print('iOS 12.0 target, libhooker lookup, segment bounds and absence of diagnostics verified')
 from bindings import check
 check('WATextCompat.dylib')
+assert 'firmware (>= 12.0)' in subprocess.check_output(['dpkg-deb','-f',deb,'Depends'],text=True)
+assert b'MSHookMessageEx' in b and b'blackColor' in b
+assert b'_objc_alloc_init' not in b
+print('Firmware metadata and fallback symbols verified')

@@ -1,4 +1,4 @@
-// WAPollTest 0.0.1 Taurine for the arm64 build supplied by the tester.
+// WAPollTest 0.0.3 Rootful for the arm64 build supplied by the tester.
 // All delivery and poll construction use WhatsApp's existing native sender.
 typedef void (*IMP)(void);
 typedef void *MethodRef;
@@ -16,6 +16,15 @@ extern void *dlopen(const char *,int);
 extern void *dlsym(void *,const char *);
 typedef int (*LBMessage)(Class,SEL,void *,void *);
 static LBMessage hookMessage;
+typedef void (*SubstrateHook)(Class,SEL,IMP,IMP *);
+static SubstrateHook substrateHook;
+static int viaSubstrate(Class cls,SEL selector,void *replacement,void *previous){
+    IMP prior=0;
+    substrateHook(cls,selector,(IMP)replacement,&prior);
+    if(!prior || prior==(IMP)replacement)return 1;
+    *(IMP *)previous=prior;
+    return 0;
+}
 extern IvarRef class_getInstanceVariable(Class,const char *);
 extern id object_getIvar(id,IvarRef);
 extern Class objc_allocateClassPair(Class,const char *,unsigned long);
@@ -135,6 +144,8 @@ normal:
 + (id)dictionaryWithObjects:(const id[])values forKeys:(const id[])keys count:(unsigned long)n;
 + (id)systemFontOfSize:(double)size;
 + (id)labelColor;
++ (id)blackColor;
++ (Bool)respondsToSelector:(SEL)selector;
 - (id)retain;
 @end
 typedef id (*RenderFn)(id,SEL,id);
@@ -169,7 +180,8 @@ static id tryTextLayout(id self,id model) {
     if (!ctx) return (id)0;
     id font=[objc_getClass("UIFont") preferredFontForTextStyle:@"UICTFontTextStyleBody"];
     if (!font) font=[objc_getClass("UIFont") systemFontOfSize:17.0];
-    id color=[objc_getClass("UIColor") labelColor];
+    Class colors=objc_getClass("UIColor");
+    id color=[colors respondsToSelector:@selector(labelColor)] ? [colors labelColor] : [colors blackColor];
     if (!font || !color) return (id)0;
     id keys[]={@"NSFont",@"NSColor"},values[]={font,color};
     id attrs=[objc_getClass("NSDictionary") dictionaryWithObjects:values forKeys:keys count:2];
@@ -234,7 +246,15 @@ static void start(void *unused){
             void *lib=dlopen("/usr/lib/libhooker.dylib",1);
             if(lib)hookMessage=(LBMessage)dlsym(lib,"LBHookMessage");
         }
-        if(!hookMessage)return;
+        if(!hookMessage){
+            substrateHook=(SubstrateHook)dlsym((void *)-2,"MSHookMessageEx");
+            if(!substrateHook){
+                void *lib=dlopen("/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",1);
+                if(lib)substrateHook=(SubstrateHook)dlsym(lib,"MSHookMessageEx");
+            }
+            if(!substrateHook)return;
+            hookMessage=viaSubstrate;
+        }
         installDisplay();
         Class sender=objc_getClass("WAMessageSender");
         chatClass=objc_getClass("WAChatViewController");
