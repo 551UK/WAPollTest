@@ -1,0 +1,29 @@
+name: Publish verified WAPollTest packages
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-packages.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: 551UK/WAPollTest
+    steps:
+      - name: Verify and publish the tested installers
+        run: |
+          set -euo pipefail
+          publish() {
+            local tag=$1 commit=$2 file=$3 checksum=$4 title=$5 latest=$6
+            gh api "repos/$GH_REPO/contents/$file?ref=$commit" --jq .content | base64 -d > "$file"
+            echo "$checksum  $file" | sha256sum --check
+            gh release create "$tag" "$file" --target "$commit" --title "$title" --notes "" --latest="$latest"
+            gh release view "$tag" --json body,assets --jq '[.body, .assets[].name]'
+            gh release view "$tag" --json body --jq '.body // ""' | grep -qx ''
+            gh release download "$tag" --pattern "$file" --dir verify
+            cmp "$file" "verify/$file"
+          }
+          publish v0.0.1-rootless ccc628435c8b229f4451b522123cd7b9fdbeeab9 WAPollTest_0.0.1_rootless.deb 245ef59ac1418a25f55acc1d8d7d4dce60e035cb7ee23d766153e2207e27fc45 "WAPollTest 0.0.1 — Rootless" false
+          publish v0.0.2-rootful 9693bdc6e0da4f5352d2cd21d8f41b6281955b3f WAPollTest_0.0.2_taurine_rootful.deb 13b7fa9f48862dd802240187d3c9a2051d1f6356957d1dda3a9aa14d4f33328a "WAPollTest 0.0.2 — Rootful (Taurine)" true
