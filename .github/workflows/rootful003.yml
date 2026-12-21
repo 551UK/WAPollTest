@@ -1,0 +1,27 @@
+name: WAPollTest 0.0.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rootful003.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: 551UK/WAPollTest
+    steps:
+      - name: WAPollTest 0.0.3
+        run: |
+          set -euo pipefail
+          target=1e4c0596794f9789dc9f9036d92c81142e6cb7b6
+          file=WAPollTest_0.0.3_rootful.deb
+          gh api "repos/$GH_REPO/contents/$file?ref=$target" --jq .content | base64 -d > "$file"
+          echo "ffdc1bbb74af4adf6d6cee318d870d7e68d12647f8ed4a13baded2ea825c354d  $file" | sha256sum --check
+          zip -q WAPollTest_0.0.3_rootful.zip "$file"
+          gh release create v0.0.3-rootful "$file" WAPollTest_0.0.3_rootful.zip --target "$target" --title "WAPollTest 0.0.3 — Rootful" --notes "" --latest
+          gh release download v0.0.3-rootful --dir verify
+          cmp "$file" "verify/$file"
+          cmp WAPollTest_0.0.3_rootful.zip verify/WAPollTest_0.0.3_rootful.zip
+          gh release view v0.0.3-rootful --json body --jq '.body // ""' | grep -qx ''
