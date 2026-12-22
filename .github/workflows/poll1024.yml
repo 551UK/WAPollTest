@@ -1,0 +1,44 @@
+name: WAPollTest
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/poll1024.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: 551UK/WAPollTest
+    steps:
+      - name: Verify and publish
+        run: |
+          set -euo pipefail
+          publish() (
+            version=$1
+            type=$2
+            tag="v$version-$type"
+            mkdir "$type" && cd "$type"
+            gh api "repos/$GH_REPO/tarball/$3" | tar xz --strip-components=1
+            file="WAPollTest_${version}_${type}.deb"
+            echo "$4  $file" | sha256sum --check
+            dpkg-deb -x "$file" package
+            cp "$(find package -name WATextCompat.dylib)" .
+            python3 test.py
+            gh release create "$tag" "$file" --target "$3" --title "WAPollTest $version — ${type^}" --notes "" --latest="$5"
+            gh release download "$tag" --dir verify
+            cmp "$file" "verify/$file"
+            gh release view "$tag" --json body --jq '.body // ""' | grep -qx ''
+          )
+          publish 0.0.3 rootless 9f0f6f7048754e76f717e64bf30f9a50a152343f c2e126846df9c5d67dc6017e2f546eb412b220b1ff0fd2fd1e7f70d2a44ef0f8 false
+          publish 0.0.5 rootful 1abf69ee45d6aff9f98c165b91cb28f6ffb3aefb 6f1bcc8c43763a737d7f2bf17489fba487243305c2aa39f8772742bc5f6f0246 true
+      - name: Keep the two verified installers
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/releases/tags/v0.0.4-rootful --jq .id)" = 492101298
+          test "$(gh api repos/$GH_REPO/releases/tags/v0.0.2-rootless --jq .id)" = 492101247
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.0.4-rootful --jq .object.sha)" = f691590cdfc6e1ccef992f2468ae0cc53933fc6d
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v0.0.2-rootless --jq .object.sha)" = cc2305518a9ed15ac98cb7f0ba84ea2d9e8d4128
+          gh release delete v0.0.4-rootful --cleanup-tag --yes
+          gh release delete v0.0.2-rootless --cleanup-tag --yes
