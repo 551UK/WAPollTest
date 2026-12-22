@@ -67,3 +67,13 @@ assert src.index('MethodRef target=checked') < src.index('installDisplay();')
 assert 'checked(pollClass' in src and 'class_getInstanceVariable(sender,names[i])' in src
 assert '25.1.80' not in subprocess.check_output(['dpkg-deb','-f',deb,'Description'],text=True)
 print('Version gates absent, Messenger scope and runtime checks retained')
+depends=subprocess.check_output(['dpkg-deb','-f',deb,'Depends'],text=True)
+assert 'firmware (>= 15.0), firmware (<< 18.0)' in depends
+b=image
+p=32
+versions=[]
+for i in range(u(16)):
+ if u(p)==50:versions.append((u(p+8),u(p+12)))
+ p+=u(p+4)
+assert versions==[(2,0xf0000)]
+print('Verified iOS 15.0 target and 15.0 to 17.x installer range')
