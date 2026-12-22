@@ -1,20 +1,20 @@
 from pathlib import Path
 import subprocess,tempfile,struct,hashlib
 src=Path('TextCompat.m').read_text()
-part=src[src.index('static Bool eligible'):src.index('static Bool ordinary')]
+part=src[src.index('enum { MaxPollBytes'):src.index('static Bool ordinary')]
 part+=src[src.index('static Bool matches'):src.index('static id question')]
 with tempfile.TemporaryDirectory() as d:
  exe=d+'/test'
  subprocess.run(['cc','-x','c','-','-o',exe],input='typedef _Bool Bool;\n'+part+'''
 #include <assert.h>
 int main(void) {
- for(int flags=0;flags<32;flags++) for(unsigned n=0;n<=260;n++)
+ for(int flags=0;flags<32;flags++) for(unsigned n=0;n<=1026;n++)
    assert(eligible(flags&1,(flags&2)!=0,(flags&4)!=0,(flags&8)!=0,(flags&16)!=0,n)
-      == (flags==9 && n>0 && n<=255));
+      == (flags==9 && n>0 && n<=1024));
  for(int bits=0;bits<8;bits++) for(int n=0;n<4;n++)
-  for(int selected=0;selected<3;selected++) for(unsigned bytes=0;bytes<258;bytes++)
+  for(int selected=0;selected<3;selected++) for(unsigned bytes=0;bytes<=1026;bytes++)
    assert(matches(bits&1,selected,n,bits&2,bits&4,bytes)==
-          ((bits==3 || bits==5 || bits==7) && n==2 && selected==1 && bytes>=1 && bytes<=255));
+          ((bits==3 || bits==5 || bits==7) && n==2 && selected==1 && bytes>=1 && bytes<=1024));
  return 0;
 }''',text=True,check=True)
  subprocess.run([exe],check=True)
@@ -33,11 +33,11 @@ for i in range(u(16)):
 assert verified
 assert b'/var/jb' not in b
 for name,pre,arch in [('rootless','var/jb/','iphoneos-arm64')]:
- deb='WAPollTest_0.0.2_'+name+'.deb'
- for field,value in [('Architecture',arch),('Author','551.UK'),('Name','WAPollTest'),('Version','0.0.2')]:
+ deb='WAPollTest_0.0.3_'+name+'.deb'
+ for field,value in [('Architecture',arch),('Author','551.UK'),('Name','WAPollTest'),('Version','0.0.3')]:
   assert subprocess.check_output(['dpkg-deb','-f',deb,field],text=True).strip()==value
  with tempfile.TemporaryDirectory() as d:
-  subprocess.run(['dpkg-deb','-x','WAPollTest_0.0.2_'+name+'.deb',d],check=True)
+  subprocess.run(['dpkg-deb','-x','WAPollTest_0.0.3_'+name+'.deb',d],check=True)
   assert (Path(d)/pre/'Library/MobileSubstrate/DynamicLibraries/WATextCompat.dylib').read_bytes()==b
   assert 'net.whatsapp.WhatsApp' in (Path(d)/pre/'Library/MobileSubstrate/DynamicLibraries/WATextCompat.plist').read_text()
   assert len([f for f in Path(d).rglob('*') if f.is_file()])==2
@@ -77,3 +77,9 @@ for i in range(u(16)):
  p+=u(p+4)
 assert versions==[(2,0xf0000)]
 print('Verified iOS 15.0 target and 15.0 to 17.x installer range')
+
+assert src.count('lengthOfBytesUsingEncoding:4]') == 2
+assert '1,024 UTF-8 bytes' in subprocess.check_output(['dpkg-deb','-f',deb,'Description'],text=True)
+for sample in ['a'*1024,'é'*512,'😀'*256,'a'*1020+'😀']:
+ assert len(sample.encode('utf-8'))==1024 and len((sample+'a').encode('utf-8'))==1025
+print('Verified 1024-byte send and display limit, metadata and UTF-8 samples')

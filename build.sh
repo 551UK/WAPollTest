@@ -18,14 +18,14 @@ for variant in rootless; do
  cat > "$d/DEBIAN/control" <<END
 Package: uk.551.watextcompat
 Name: $name
-Version: 0.0.2
+Version: 0.0.3
 Architecture: $arch
 Maintainer: 551.UK
 Author: 551.UK
 Section: Tweaks
 Depends: mobilesubstrate, firmware (>= 15.0), firmware (<< 18.0)
-Description: TEMPORARY WORKAROUND  WAPollTest lets you send short texts on compatible WhatsApp Messenger builds until a permanent fix is available. The underlying delivery issue remains.  Type your message as usual and tap Send. It appears as a normal text bubble on your phone.  Recipients see a WhatsApp poll with your message as the question and two blank options.  Plain text is limited to 255 UTF-8 bytes. Longer messages, quoted replies and media may still fail to deliver.
+Description: TEMPORARY WORKAROUND  WAPollTest lets you send short texts on compatible WhatsApp Messenger builds until a permanent fix is available. The underlying delivery issue remains.  Type your message as usual and tap Send. It appears as a normal text bubble on your phone.  Recipients see a WhatsApp poll with your message as the question and two blank options.  WAPollTest accepts up to 1,024 UTF-8 bytes of plain text. WhatsApp may reject longer polls. Longer messages, quoted replies and media may still fail to deliver.
 END
- dpkg-deb -Zxz --root-owner-group --build "$d" "WAPollTest_0.0.2_$variant.deb"
+ dpkg-deb -Zxz --root-owner-group --build "$d" "WAPollTest_0.0.3_$variant.deb"
  rm -rf "$d"
 done

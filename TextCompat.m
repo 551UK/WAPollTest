@@ -73,8 +73,9 @@ static MethodRef checked(Class c,SEL s,const char *signature){
     const char *types=m ? method_getTypeEncoding(m) : 0;
     return types && !strcmp(types,signature) ? m : 0;
 }
+enum { MaxPollBytes = 1024 };
 static Bool eligible(int origin,Bool bulk,Bool special,Bool chat,Bool rich,unsigned long bytes){
-    return origin==1 && !bulk && !special && chat && !rich && bytes>0 && bytes<=255;
+    return origin==1 && !bulk && !special && chat && !rich && bytes>0 && bytes<=MaxPollBytes;
 }
 static Bool ordinary(id chat) {
     return [chat respondsToSelector:@selector(isNewsletterChat)] && ![chat isNewsletterChat] &&
@@ -139,7 +140,7 @@ typedef id (*RenderFn)(id,SEL,id);
 static RenderFn nativePoll;
 static Class textSlicer,textSlice,modelClass;
 static Bool matches(Bool own,long selectable,unsigned long count,Bool blankPair,Bool legacyPair,unsigned long bytes) {
-    return own && selectable==1 && count==2 && (blankPair || legacyPair) && bytes>0 && bytes<=255;
+    return own && selectable==1 && count==2 && (blankPair || legacyPair) && bytes>0 && bytes<=MaxPollBytes;
 }
 static id question(id model) {
     if (![model isKindOfClass:modelClass]) return (id)0;
