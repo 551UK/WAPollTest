@@ -1,4 +1,4 @@
-// WAPollTest for WhatsApp Messenger. Check runtime interfaces on every build.
+// WAPollMsg for WhatsApp Messenger. Check runtime interfaces on every build.
 // All delivery and poll construction use WhatsApp's existing native sender.
 typedef void (*IMP)(void);
 typedef void *MethodRef;

@@ -1,1 +1,1 @@
-WAPollTest is a temporary workaround for the one-tick issue in WhatsApp. It lets you send short messages as polls until a permanent fix is available. They appear as normal texts on your phone, but recipients see a poll.
+WAPollMsg is a temporary workaround for the one-tick issue in WhatsApp. It lets you send short messages as polls until a permanent fix is available. They appear as normal texts on your phone, but recipients see a poll.
