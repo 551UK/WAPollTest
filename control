@@ -1,9 +1,9 @@
 Package: uk.551.watextcompat
 Name: WAPollTest (Rootful)
-Version: 0.0.4
+Version: 0.0.5
 Architecture: iphoneos-arm
 Maintainer: 551.UK
 Author: 551.UK
 Section: Tweaks
 Depends: mobilesubstrate, firmware (>= 12.0)
-Description: TEMPORARY WORKAROUND  Rootful build for iOS 12 and later. WAPollTest lets you send short texts on compatible WhatsApp Messenger builds until a permanent fix is available. The underlying delivery issue remains.  Type your message as usual and tap Send. It appears as a normal text bubble on your phone.  Recipients see a WhatsApp poll with your message as the question and two blank options.  Plain text is limited to 255 UTF-8 bytes. Longer messages, quoted replies and media may still fail to deliver.
+Description: TEMPORARY WORKAROUND  Rootful build for iOS 12 and later. WAPollTest lets you send short texts on compatible WhatsApp Messenger builds until a permanent fix is available. The underlying delivery issue remains.  Type your message as usual and tap Send. It appears as a normal text bubble on your phone.  Recipients see a WhatsApp poll with your message as the question and two blank options.  WAPollTest accepts up to 1,024 UTF-8 bytes of plain text. WhatsApp may reject longer polls. Longer messages, quoted replies and media may still fail to deliver.

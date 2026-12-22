@@ -13,4 +13,4 @@ python bindings.py WATextCompat.dylib --repair
 python sign.py
 install -m755 WATextCompat.dylib "$dest/"
 printf '%s\n' '{ Filter = { Bundles = ( "net.whatsapp.WhatsApp" ); }; }' > "$dest/WATextCompat.plist"
-dpkg-deb -Zxz --root-owner-group --build "$root" WAPollTest_0.0.4_rootful.deb
+dpkg-deb -Zxz --root-owner-group --build "$root" WAPollTest_0.0.5_rootful.deb
