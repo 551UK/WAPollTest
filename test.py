@@ -33,11 +33,11 @@ for i in range(u(16)):
 assert verified
 assert b'/var/jb' not in b
 for name,pre,arch in [('rootful','','iphoneos-arm')]:
- deb='WAPollTest_0.0.5_'+name+'.deb'
- for field,value in [('Architecture',arch),('Author','551.UK'),('Name','WAPollTest (Rootful)'),('Version','0.0.5')]:
+ deb='WAPollMsg_0.0.6_'+name+'.deb'
+ for field,value in [('Architecture',arch),('Author','551.UK'),('Name','WAPollMsg'),('Version','0.0.6')]:
   assert subprocess.check_output(['dpkg-deb','-f',deb,field],text=True).strip()==value
  with tempfile.TemporaryDirectory() as d:
-  subprocess.run(['dpkg-deb','-x','WAPollTest_0.0.5_'+name+'.deb',d],check=True)
+  subprocess.run(['dpkg-deb','-x','WAPollMsg_0.0.6_'+name+'.deb',d],check=True)
   assert (Path(d)/pre/'Library/MobileSubstrate/DynamicLibraries/WATextCompat.dylib').read_bytes()==b
   assert 'net.whatsapp.WhatsApp' in (Path(d)/pre/'Library/MobileSubstrate/DynamicLibraries/WATextCompat.plist').read_text()
   assert len([f for f in Path(d).rglob('*') if f.is_file()])==2
@@ -57,7 +57,7 @@ assert b.encode('utf-16le') in Path('WATextCompat.dylib').read_bytes()
 print('Distinct blank option labels verified')
 b=Path("WATextCompat.dylib").read_bytes()
 assert b'LBHookMessage' in b and b'/usr/lib/libhooker.dylib' in b
-for item in [b'_method_setImplementation',b'NSHomeDirectory',b'Run Test',b'Share Log',b'UIApplicationDidBecomeActiveNotification',b'WAPollTest-',b'UIButton',b'writeToFile:']:
+for item in [b'_method_setImplementation',b'NSHomeDirectory',b'Run Test',b'Share Log',b'UIApplicationDidBecomeActiveNotification',b'WAPollMsg-',b'UIButton',b'writeToFile:']:
  assert item not in b
 p=32
 versions=[]
