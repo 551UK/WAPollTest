@@ -33,11 +33,11 @@ for i in range(u(16)):
 assert verified
 assert b'/var/jb' not in b
 for name,pre,arch in [('rootful','','iphoneos-arm')]:
- deb='WAPollTest_0.0.3_'+name+'.deb'
- for field,value in [('Architecture',arch),('Author','551.UK'),('Name','WAPollTest (Rootful)'),('Version','0.0.3')]:
+ deb='WAPollTest_0.0.4_'+name+'.deb'
+ for field,value in [('Architecture',arch),('Author','551.UK'),('Name','WAPollTest (Rootful)'),('Version','0.0.4')]:
   assert subprocess.check_output(['dpkg-deb','-f',deb,field],text=True).strip()==value
  with tempfile.TemporaryDirectory() as d:
-  subprocess.run(['dpkg-deb','-x','WAPollTest_0.0.3_'+name+'.deb',d],check=True)
+  subprocess.run(['dpkg-deb','-x','WAPollTest_0.0.4_'+name+'.deb',d],check=True)
   assert (Path(d)/pre/'Library/MobileSubstrate/DynamicLibraries/WATextCompat.dylib').read_bytes()==b
   assert 'net.whatsapp.WhatsApp' in (Path(d)/pre/'Library/MobileSubstrate/DynamicLibraries/WATextCompat.plist').read_text()
   assert len([f for f in Path(d).rglob('*') if f.is_file()])==2
@@ -76,3 +76,12 @@ assert 'firmware (>= 12.0)' in subprocess.check_output(['dpkg-deb','-f',deb,'Dep
 assert b'MSHookMessageEx' in b and b'blackColor' in b
 assert b'_objc_alloc_init' not in b
 print('Firmware metadata and fallback symbols verified')
+
+image=Path('WATextCompat.dylib').read_bytes()
+for key in ('CFBundleShortVersionString','CFBundleVersion','25.1.80','686433971','objectForInfoDictionaryKey:'):
+ assert key not in src and key.encode() not in image
+assert b'net.whatsapp.WhatsApp' in image and b'_ivar_getTypeEncoding' in image
+assert src.index('MethodRef target=checked') < src.index('installDisplay();')
+assert 'checked(pollClass' in src and 'class_getInstanceVariable(sender,names[i])' in src
+assert '25.1.80' not in subprocess.check_output(['dpkg-deb','-f',deb,'Description'],text=True)
+print('Version gates absent, Messenger scope and runtime checks retained')

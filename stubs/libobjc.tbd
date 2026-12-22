@@ -4,5 +4,5 @@ targets: [ arm64-ios ]
 install-name: '/usr/lib/libobjc.A.dylib'
 exports:
   - targets: [ arm64-ios ]
-    symbols: [ _objc_autoreleasePoolPop, _objc_autoreleasePoolPush, _objc_retain, ___objc_personality_v0, _objc_terminate, _OBJC_EHTYPE_id, _objc_begin_catch, _objc_end_catch, _objc_exception_rethrow, _objc_exception_throw, _objc_release, _objc_alloc, _objc_alloc_init, _objc_getClass, _object_getIvar, _class_getInstanceVariable, _objc_allocateClassPair, _objc_registerClassPair, _class_addMethod, _objc_msgSend, _sel_registerName, _class_getInstanceMethod, _method_getImplementation, _method_getTypeEncoding, _method_getName ]
+    symbols: [ _objc_autoreleasePoolPop, _objc_autoreleasePoolPush, _objc_retain, ___objc_personality_v0, _objc_terminate, _OBJC_EHTYPE_id, _objc_begin_catch, _objc_end_catch, _objc_exception_rethrow, _objc_exception_throw, _objc_release, _objc_alloc, _objc_alloc_init, _objc_getClass, _object_getIvar, _ivar_getTypeEncoding, _class_getInstanceVariable, _objc_allocateClassPair, _objc_registerClassPair, _class_addMethod, _objc_msgSend, _sel_registerName, _class_getInstanceMethod, _method_getImplementation, _method_getTypeEncoding, _method_getName ]
 ...
