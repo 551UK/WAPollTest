@@ -1,4 +1,4 @@
-// Auto Poll 0.9.1 for the arm64 build supplied by the tester.
+// WAPollTest for WhatsApp Messenger. Check runtime interfaces on every build.
 // All delivery and poll construction use WhatsApp's existing native sender.
 typedef void (*IMP)(void);
 typedef void *MethodRef;
@@ -11,8 +11,10 @@ extern SEL sel_registerName(const char *);
 extern MethodRef class_getInstanceMethod(Class,SEL);
 extern const char *method_getTypeEncoding(MethodRef);
 extern IMP method_getImplementation(MethodRef);
+extern SEL method_getName(MethodRef);
 extern IMP method_setImplementation(MethodRef,IMP);
 extern IvarRef class_getInstanceVariable(Class,const char *);
+extern const char *ivar_getTypeEncoding(IvarRef);
 extern id object_getIvar(id,IvarRef);
 extern Class objc_allocateClassPair(Class,const char *,unsigned long);
 extern void objc_registerClassPair(Class);
@@ -29,7 +31,6 @@ extern unsigned long long dispatch_time(unsigned long long,long long);
 - (id)init;
 - (void)release;
 - (id)bundleIdentifier;
-- (id)objectForInfoDictionaryKey:(id)key;
 - (Bool)isEqualToString:(id)other;
 - (Bool)isKindOfClass:(Class)c;
 - (Bool)respondsToSelector:(SEL)s;
@@ -69,7 +70,8 @@ static id option(const char *name,IMP title){
 }
 static MethodRef checked(Class c,SEL s,const char *signature){
     MethodRef m=class_getInstanceMethod(c,s);
-    return m && !strcmp(method_getTypeEncoding(m),signature) ? m : 0;
+    const char *types=m ? method_getTypeEncoding(m) : 0;
+    return types && !strcmp(types,signature) ? m : 0;
 }
 static Bool eligible(int origin,Bool bulk,Bool special,Bool chat,Bool rich,unsigned long bytes){
     return origin==1 && !bulk && !special && chat && !rich && bytes>0 && bytes<=255;
@@ -221,10 +223,7 @@ static void installDisplay(void){
 static void start(void *unused){
     @autoreleasepool {
         id b=[objc_getClass("NSBundle") mainBundle];
-        if(![[b bundleIdentifier] isEqualToString:@"net.whatsapp.WhatsApp"] ||
-           ![[b objectForInfoDictionaryKey:@"CFBundleShortVersionString"] isEqualToString:@"25.1.80"] ||
-           ![[b objectForInfoDictionaryKey:@"CFBundleVersion"] isEqualToString:@"686433971"])return;
-        installDisplay();
+        if(![[b bundleIdentifier] isEqualToString:@"net.whatsapp.WhatsApp"])return;
         Class sender=objc_getClass("WAMessageSender");
         chatClass=objc_getClass("WAChatViewController");
         pollClass=objc_getClass("WAPollsMessageSender");
@@ -233,12 +232,21 @@ static void start(void *unused){
         if(!target || !checked(pollClass,@selector(initWithMessageSender:accountProvider:messageAddOnToMessageAssociationStore:messagingService:signalManager:stagePerfLogger:utmStorageManager:abProperties:),"@80@0:8@16@24@32@40@48@56@64@72") ||
            !checked(pollClass,@selector(sendPollCreationMessageWithName:options:selectableOptionsCount:chatSession:mediaItemSender:attachments:fromViewController:audienceSheetCompletion:),"v80@0:8@16@24q32@40@48@56@64@?72"))return;
         const char *names[]={"_accountProvider","_messageAddOnToMessageAssociationStore","_messagingService","_signalManager","_stagePerfLogger","_utmStorageManager","_abProperties"};
-        for(int i=0;i<7;i++) if(!(fields[i]=class_getInstanceVariable(sender,names[i]))) return;
+        for(int i=0;i<7;i++){
+            fields[i]=class_getInstanceVariable(sender,names[i]);
+            const char *type=fields[i]?ivar_getTypeEncoding(fields[i]):0;
+            if(!type || type[0]!='@' || type[1]=='?')return;
+        }
         choices[0]=option("UK551AutoPollUp04",(IMP)yes);
         choices[1]=option("UK551AutoPollDown04",(IMP)no);
         if(!choices[0]||!choices[1])return;
         original=(TextFn)method_getImplementation(target);
-        if(original && original!=sendText)method_setImplementation(target,(IMP)sendText);
+        if(!original || original==sendText)return;
+        // Install on this sender class only if the method is inherited.
+        SEL send=method_getName(target);
+        if(!class_addMethod(sender,send,(IMP)sendText,method_getTypeEncoding(target)))
+            method_setImplementation(target,(IMP)sendText);
+        installDisplay();
     }
 }
 __attribute__((constructor))static void install(void){
